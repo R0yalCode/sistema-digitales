@@ -46,7 +46,7 @@ Para reconstruir una señal analógica a partir de sus muestras sin perder infor
 $$f_s > 2 \cdot f_{\text{máx}}$$
 
 - **Aliasing:** ocurre al muestrear más lento que el límite de Nyquist y produce una señal falsa de menor frecuencia.
-- **Ejemplo:** la temperatura ambiente varía a menos de 1 Hz; muestrear a 10 Hz satisface el criterio y permite, además, promediar lecturas.
+- **Ejemplo:** la temperatura ambiente varía a menos de 1 Hz; muestrear a $f_s = 10$ Hz ($T_s = 100$ ms) satisface el criterio y permite, además, promediar lecturas.
 
 ## 3. Cuantización y ADC
 
@@ -56,14 +56,20 @@ $$f_s > 2 \cdot f_{\text{máx}}$$
 |---|---|
 | **Cuantización** | Redondear el valor continuo de cada muestra al nivel discreto más cercano. |
 | **Error de cuantización** | Diferencia entre el valor real y el redondeado; máximo aproximado de ±0.5 LSB. |
-| **Resolución** | Cantidad de niveles discretos que puede representar el ADC: $2^N$. |
+| **Resolución** | Cantidad de niveles discretos que puede representar el ADC: $2^N$. Con $N = 12$ bits, $2^{12} = 4096$ niveles. |
 | **LSB** | Tensión o altura del escalón mínimo detectable. |
 
-$$\text{LSB} = \frac{\text{Fondo de escala}}{2^N}$$
+$$\text{LSB} = \frac{V_{\text{FS}}}{2^N}$$
+
+donde $V_{\text{FS}}$ es el fondo de escala del ADC y $N$ el número de bits.
 
 Para el ESP32, con $N = 12$ bits, atenuación de 0 dB y fondo de escala de 1.1 V:
 
 $$\text{LSB} \approx \frac{1100\ \text{mV}}{4096} \approx 0.27\ \text{mV}$$
+
+Con este valor, el error máximo de cuantización es de aproximadamente $\pm 0.5 \cdot 0.27 \approx \pm 0.13$ mV.
+
+> El fondo de escala de 1.1 V es el valor nominal usado para estimar el LSB; el rango de medición confiable con `ADC_0db` es más estrecho (100 a 950 mV, sección 4.2).
 
 ### 3.2. ADC SAR
 
@@ -76,7 +82,7 @@ El ADC de aproximaciones sucesivas (SAR) realiza una **búsqueda binaria**: ejec
 | Convertidor | Pines GPIO | Observación |
 |---|---|---|
 | **ADC1** | GPIO32 a GPIO39 | Recomendado (por ejemplo, GPIO34). |
-| **ADC2** | GPIO0, 2, 4, 12–15 y 25–27 | Comparte recursos con Wi-Fi. |
+| **ADC2** | GPIO0, GPIO2, GPIO4, GPIO12–GPIO15 y GPIO25–GPIO27 | Comparte recursos con Wi-Fi. |
 
 ### 4.2. Atenuación
 
@@ -100,11 +106,15 @@ Rangos indicativos de cada atenuación:
 
 El LM35 es un sensor de temperatura analógico con salida lineal de **10 mV/°C**:
 
-$$V = 10\ \text{mV} \cdot T$$
+$$V_{\text{out}}\ [\text{mV}] = 10\ \tfrac{\text{mV}}{^\circ\text{C}} \cdot T\ [^\circ\text{C}]$$
 
 El escalamiento convierte los milivoltios a grados Celsius:
 
-$$T = \frac{\text{mV}}{10.0}$$
+$$T\ [^\circ\text{C}] = \frac{V_{\text{out}}\ [\text{mV}]}{10.0}$$
+
+El divisor se escribe como `10.0` para que la operación se realice en coma flotante. Por ejemplo, 253 mV corresponden a 25.3 °C.
+
+Con `ADC_0db` (100 a 950 mV), el rango que puede medirse de forma confiable equivale a 10 °C – 95 °C.
 
 ### 5.2. Filtro de media móvil
 
@@ -117,6 +127,12 @@ El filtro introduce un retardo de respuesta equivalente a $N \cdot T_s$.
 ### 5.3. Control mediante histéresis
 
 Usa **dos umbrales** de decisión para evitar conmutaciones indeseadas por ruido cerca del límite. Ejemplo: activar la alarma a 28 °C y desactivarla a 26 °C.
+
+| Temperatura | Acción sobre la alarma |
+|---|---|
+| $T \geq 28$ °C | Se activa. |
+| $26 < T < 28$ °C | Conserva el estado anterior. |
+| $T \leq 26$ °C | Se desactiva. |
 
 ## 6. Pantalla LCD 16x2
 
@@ -142,16 +158,37 @@ Usa **dos umbrales** de decisión para evitar conmutaciones indeseadas por ruido
 | Contraste | Potenciómetro externo | *Trimmer* integrado |
 | Velocidad | Mayor (comunicación paralela) | Suficiente para refresco de texto |
 
-## 7. Fórmulas clave
+## 7. Conceptos clave
 
-| Magnitud | Fórmula |
+| Concepto | Idea principal |
+|---|---|
+| DSP | Transformar una señal analógica en números sobre los que se calcula. |
+| Muestreo | Tomar valores de la señal cada $T_s$ segundos. |
+| Nyquist | $f_s$ debe superar el doble de la frecuencia máxima de la señal. |
+| Aliasing | Señal falsa de menor frecuencia por muestrear demasiado lento. |
+| Cuantización | Redondeo de cada muestra al nivel discreto más cercano. |
+| LSB | Escalón mínimo de tensión que distingue el ADC. |
+| ADC SAR | Conversión por búsqueda binaria en $N$ comparaciones. |
+| Atenuación | Define el rango de tensión que mide el ADC del ESP32. |
+| Calibración | `analogReadMilliVolts()` usa los datos de fábrica de los eFuse. |
+| Media móvil | Promedio de las últimas $N$ muestras en un búfer circular. |
+| Histéresis | Dos umbrales distintos para activar y desactivar. |
+| HD44780 | Controlador que convierte códigos de carácter en puntos de la LCD. |
+
+## 8. Fórmulas y parámetros clave
+
+| Magnitud | Fórmula o valor |
 |---|---|
 | Frecuencia de muestreo | $f_s = 1/T_s$ |
-| Resolución LSB | $\text{LSB} = V_{\text{máx}}/2^N$ |
-| Conversión LM35 | $T\ (°C) = \text{lectura en mV}/10.0$ |
-| Media móvil | Promedio de las últimas $N$ muestras |
+| Criterio de Nyquist | $f_s > 2 \cdot f_{\text{máx}}$ |
+| Resolución | $2^N$ niveles (4096 con 12 bits) |
+| LSB | $\text{LSB} = V_{\text{FS}}/2^N \approx 0.27$ mV (12 bits, 0 dB) |
+| Conversión LM35 | $T\ [^\circ\text{C}] = V_{\text{out}}\ [\text{mV}]/10.0$ |
+| Media móvil | $y[n] = \frac{1}{N} \sum_{i=0}^{N-1} x[n-i]$ |
+| Histéresis (ejemplo) | Activar a 28 °C, desactivar a 26 °C |
+| LCD I2C | SDA GPIO21, SCL GPIO22, dirección `0x27` o `0x3F` |
 
-## 8. Aplicación
+## 9. Aplicación
 
 La clase integró la captura de variables analógicas con su acondicionamiento numérico dentro del ESP32. Se comprendió la necesidad de calibrar el ADC, aplicar filtros digitales en software para mitigar el ruido y mostrar información útil en tiempo real sobre una pantalla LCD, sin depender de un puerto serie conectado a una computadora.
 
