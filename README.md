@@ -29,8 +29,11 @@ La asignatura se organiza en tres unidades.
     │       ├── manejo-pantallas-lcd-esp32.md
     │       └── declaracion-ia.md
     └── semana-6/
-        └── clase-01-diciembre-2026/
-            ├── procesamiento-digital-senales-esp32.md
+        ├── clase-01-diciembre-2026/
+        │   ├── procesamiento-digital-senales-esp32.md
+        │   └── declaracion-ia.md
+        └── clase-02-diciembre-2026/
+            ├── monitor-temperatura-rtos-comunicacion-serial.md
             └── declaracion-ia.md
 ```
 
@@ -62,6 +65,7 @@ unidad-N/semana-N/clase-DD-mes-AAAA/
 |---|---|---|
 | 25 de noviembre de 2026 | [Manejo de pantallas LCD con ESP32](unidad-2/semana-5/clase-25-noviembre-2026/manejo-pantallas-lcd-esp32.md) | [Uso de IA](unidad-2/semana-5/clase-25-noviembre-2026/declaracion-ia.md) |
 | 1 de diciembre de 2026 | [Procesamiento digital de señales y LCD 16x2 con ESP32](unidad-2/semana-6/clase-01-diciembre-2026/procesamiento-digital-senales-esp32.md) | [Uso de IA](unidad-2/semana-6/clase-01-diciembre-2026/declaracion-ia.md) |
+| 2 de diciembre de 2026 | [Monitor de temperatura, FreeRTOS y comunicación serial con ESP32](unidad-2/semana-6/clase-02-diciembre-2026/monitor-temperatura-rtos-comunicacion-serial.md) | [Uso de IA](unidad-2/semana-6/clase-02-diciembre-2026/declaracion-ia.md) |
 
 Los archivos pueden leerse directamente en GitHub o en cualquier editor compatible con Markdown. La rama `main` contiene las versiones estables; `develop`, el avance integrado más reciente.
 
